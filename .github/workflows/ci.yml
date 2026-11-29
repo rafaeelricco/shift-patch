@@ -9,9 +9,9 @@ permissions:
 
 jobs:
   quality:
-    runs-on: r1cco-ci
+    runs-on: shift-patch-ci-canary
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
-    timeout-minutes: 20
+    timeout-minutes: 140
     steps:
       - uses: actions/checkout@v4
         with:
@@ -29,9 +29,9 @@ jobs:
       - run: pnpm audit --audit-level=high
 
   e2e:
-    runs-on: r1cco-ci
+    runs-on: shift-patch-ci-canary
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
-    timeout-minutes: 25
+    timeout-minutes: 145
     services:
       postgres:
         image: postgres:17
@@ -64,9 +64,9 @@ jobs:
           retention-days: 7
 
   owasp:
-    runs-on: r1cco-ci
+    runs-on: shift-patch-ci-canary
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
-    timeout-minutes: 15
+    timeout-minutes: 135
     container: semgrep/semgrep:1.183.0
     steps:
       - uses: actions/checkout@v4
