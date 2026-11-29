@@ -9,7 +9,7 @@ permissions:
 
 jobs:
   quality:
-    runs-on: shift-patch-ci-canary
+    runs-on: r1cco-ci
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     timeout-minutes: 140
     steps:
@@ -29,7 +29,7 @@ jobs:
       - run: pnpm audit --audit-level=high
 
   e2e:
-    runs-on: shift-patch-ci-canary
+    runs-on: r1cco-ci
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     timeout-minutes: 145
     services:
@@ -64,7 +64,7 @@ jobs:
           retention-days: 7
 
   owasp:
-    runs-on: shift-patch-ci-canary
+    runs-on: r1cco-ci
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     timeout-minutes: 135
     container: semgrep/semgrep:1.183.0
