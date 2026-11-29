@@ -1,21 +1,21 @@
-name: CI
-
+name: Verify isolated repository CI
 on:
-  pull_request:
   push:
-
+    branches: [rafaeelricco/verify-isolated-ci]
 permissions:
   contents: read
-
 jobs:
-  quality:
-    runs-on: r1cco-ci
-    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
-    timeout-minutes: 20
+  validate:
+    runs-on: [shift-patch-ci-canary]
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+      - name: Verify the runner and child container boundaries
+        run: |
+          /opt/r1cco-ci/check-boundary.py --probe-network
+          docker run --rm --mount type=bind,src=/opt/r1cco-ci,dst=/opt/r1cco-ci,readonly --mount type=bind,src=/etc/nod-ci,dst=/etc/nod-ci,readonly python:3.12-alpine python /opt/r1cco-ci/check-boundary.py --probe-network
       # The pnpm version comes from packageManager in package.json.
       - uses: actions/setup-node@v4
         with:
@@ -27,49 +27,3 @@ jobs:
       - run: pnpm test
       - run: pnpm build
       - run: pnpm audit --audit-level=high
-
-  e2e:
-    runs-on: r1cco-ci
-    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
-    timeout-minutes: 25
-    services:
-      postgres:
-        image: postgres:17
-        env:
-          POSTGRES_DB: shiftpatch_e2e
-          POSTGRES_HOST_AUTH_METHOD: trust # throwaway container, so no password is committed (NFR-2)
-        ports: ["127.0.0.1::5432"]
-        options: >-
-          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@v4
-        with:
-          node-version-file: package.json
-      - uses: pnpm/action-setup@v4
-      - run: pnpm install --frozen-lockfile
-      - run: echo "E2E_JWT_SECRET=$(openssl rand -hex 32)" >> "$GITHUB_ENV" # generated per run, never committed
-      - run: pnpm exec playwright install chromium
-      - name: End-to-end tests
-        env:
-          E2E_DATABASE_URL: postgres://postgres@127.0.0.1:${{ job.services.postgres.ports['5432'] }}/shiftpatch_e2e
-        run: pnpm test:e2e
-      - if: failure()
-        uses: actions/upload-artifact@v4
-        with:
-          name: playwright-report
-          path: playwright-report
-          retention-days: 7
-
-  owasp:
-    runs-on: r1cco-ci
-    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
-    timeout-minutes: 15
-    container: semgrep/semgrep:1.183.0
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-      - run: semgrep scan --config p/owasp-top-ten --severity ERROR --error --metrics=off
